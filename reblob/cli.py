@@ -2,6 +2,7 @@
 
 import argparse
 import logging
+from pathlib import Path
 
 from . import __version__, convert
 
@@ -18,6 +19,8 @@ def parse_args(*args):
     parser.add_argument("-v", action="count",
                         help="increase output verbosity",
                         default=0)
+    parser.add_argument('-o', '--output', metavar='FILE', default='-',
+                        help="write Markdown to FILE (- for stdout)")
 
     parser.add_argument('url', type=str, nargs='+',
                         help="The original page URLs")
@@ -31,8 +34,17 @@ def main():
     logging.basicConfig(level=LOG_LEVELS[min(
         args.v, len(LOG_LEVELS) - 1)])
 
-    for url in args.url:
-        print(convert(url))
+    if args.output == '-':
+        for url in args.url:
+            print(convert(url))
+        return
+
+    # Finish all conversions before overwriting an existing file.
+    markdown = ''.join(convert(url) + '\n' for url in args.url)
+    try:
+        Path(args.output).write_text(markdown, encoding='utf-8')
+    except OSError as error:
+        raise SystemExit(f"reblob: {error}") from error
 
 
 if __name__ == '__main__':
